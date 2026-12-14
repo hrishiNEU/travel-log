@@ -103,37 +103,36 @@ onBeforeRouteLeave(() => {
   <div
     v-if="submitError"
     role="alert"
-    class="alert alert-error"
+    class="alert alert-error mb-3"
   >
+    <Icon name="tabler:alert-circle" size="20" />
     <span>{{ submitError }}</span>
   </div>
-  <form class="flex flex-col gap-2" @submit.prevent="onSubmit">
+  <form class="flex flex-col gap-1" @submit.prevent="onSubmit">
     <slot :errors :loading />
-    <p class="text-xs text-gray-400">
-      Current coordinates: {{ formatNumber(controlledValues.lat) }}, {{ formatNumber(controlledValues.long) }}
-    </p>
-    <p>
-      To set the coordinates:
-    </p>
-    <ul class="list-disc ml-4 text-sm">
-      <li>
-        Drag the <Icon name="tabler:map-pin-filled" class="text-primary dark:text-warning" /> marker on the map.
-      </li>
-      <li>
-        Double click the map.
-      </li>
-      <li>
-        Search for a location below.
-      </li>
-    </ul>
-    <div class="flex justify-end gap-2">
+    <div class="rounded-box bg-base-200 p-3 mt-3 text-sm">
+      <p class="flex items-center justify-between gap-2 font-medium">
+        <span class="flex items-center gap-1.5">
+          <Icon
+            name="tabler:map-pin-filled"
+            size="16"
+            class="text-primary dark:text-warning"
+          />
+          Coordinates
+        </span>
+        <span class="font-mono text-xs muted">{{ formatNumber(controlledValues.lat) }}, {{ formatNumber(controlledValues.long) }}</span>
+      </p>
+      <p class="muted text-xs mt-1">
+        Drag the marker, double-click the map, or search for a place below.
+      </p>
+    </div>
+    <div class="flex justify-end gap-2 mt-3">
       <button
         :disabled="loading"
         type="button"
-        class="btn btn-outline"
+        class="btn btn-ghost"
         @click="router.back()"
       >
-        <Icon name="tabler:arrow-left" size="24" />
         Cancel
       </button>
       <button
@@ -141,16 +140,18 @@ onBeforeRouteLeave(() => {
         type="submit"
         class="btn btn-primary"
       >
-        {{ props.submitLabel }}
         <span v-if="loading" class="loading loading-spinner loading-sm" />
         <Icon
           v-else
           :name="props.submitIcon"
-          size="24"
+          size="20"
         />
+        {{ props.submitLabel }}
       </button>
     </div>
   </form>
-  <div class="divider" />
+  <div class="divider text-xs muted">
+    or search for a place
+  </div>
   <AppPlaceSearch @result-selected="searchResultSelected" />
 </template>

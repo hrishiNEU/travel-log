@@ -2,10 +2,20 @@
 import type { MglEvent } from "@indoorequal/vue-maplibre-gl";
 import type { LngLat } from "maplibre-gl";
 
+import type { MapPoint } from "~/lib/types";
+
 import { CENTER_USA } from "~/lib/constants";
 
 const colorMode = useColorMode();
 const mapStore = useMapStore();
+const config = useRuntimeConfig();
+
+function markerColor(point: MapPoint) {
+  if (isPointSelected(point, mapStore.selectedPoint)) {
+    return "text-accent";
+  }
+  return point.status === "wishlist" ? "text-info" : "text-secondary";
+}
 
 const style = computed(() =>
   colorMode.value === "dark"
@@ -76,24 +86,38 @@ onMounted(() => {
           @mouseleave="mapStore.selectedPoint = null"
         >
           <Icon
-            name="tabler:map-pin-filled"
+            :name="point.status === 'wishlist' ? 'tabler:map-pin-heart' : 'tabler:map-pin-filled'"
             size="30"
-            :class="isPointSelected(point, mapStore.selectedPoint) ? 'text-accent' : 'text-secondary'"
+            :class="markerColor(point)"
           />
         </div>
       </template>
       <MglPopup>
-        <h3 class="text-xl">
+        <img
+          v-if="point.coverImageKey"
+          :src="`${config.public.s3BucketUrl}/${point.coverImageKey}`"
+          :alt="point.name"
+          class="w-full h-28 object-cover rounded-field mb-2"
+        >
+        <h3 class="text-base font-semibold leading-snug pr-4">
           {{ point.name }}
         </h3>
-        <p v-if="point.description">
+        <span v-if="point.status === 'wishlist'" class="badge badge-info badge-sm my-1">
+          Wishlist
+        </span>
+        <AppRatingDisplay
+          :value="point.rating ?? point.averageRating"
+          :show-value="!point.rating"
+          class="my-1"
+        />
+        <p v-if="point.description" class="text-sm opacity-70">
           {{ point.description }}
         </p>
-        <div class="flex justify-end mt-4">
+        <div class="flex justify-end mt-3">
           <NuxtLink
             v-if="point.to"
             :to="point.to"
-            class="btn btn-sm btn-outline"
+            class="btn btn-xs btn-primary"
           >
             {{ point.toLabel }}
           </NuxtLink>

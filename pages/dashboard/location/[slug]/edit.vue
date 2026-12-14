@@ -23,13 +23,16 @@ function onSubmitComplete() {
 </script>
 
 <template>
-  <LocationForm
-    v-if="locationStore.currentLocationStatus !== 'pending' && locationStore.currentLocation"
-    :on-submit
-    :on-submit-complete
-    :initial-values="locationStore.currentLocation"
-    :zoom="11"
-    submit-label="Update"
-    submit-icon="tabler:map-pin-up"
-  />
+  <div>
+    <FormHeader title="Edit location" :subtitle="locationStore.currentLocation?.name" />
+    <LocationForm
+      v-if="locationStore.currentLocationStatus !== 'pending' && locationStore.currentLocation"
+      :on-submit
+      :on-submit-complete
+      :initial-values="locationStore.currentLocation"
+      :zoom="11"
+      submit-label="Save changes"
+      submit-icon="tabler:map-pin-up"
+    />
+  </div>
 </template>

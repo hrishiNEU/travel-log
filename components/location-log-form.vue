@@ -15,6 +15,7 @@ const initialValues = {
   description: "",
   startedAt: Date.now() - (24 * 60 * 60 * 1000),
   endedAt: Date.now(),
+  rating: null,
   long: (CENTER_USA as [number, number])[0],
   lat: (CENTER_USA as [number, number])[1],
 };
@@ -56,6 +57,12 @@ const initialValues = {
       label="Ended At"
       :value="initialValues.endedAt"
       :error="errors.endedAt"
+      :disabled="loading"
+    />
+    <AppRatingFormField
+      name="rating"
+      label="Rating"
+      :error="errors.rating"
       :disabled="loading"
     />
   </LocationBaseForm>

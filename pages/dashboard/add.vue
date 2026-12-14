@@ -16,19 +16,15 @@ function onSubmitComplete() {
 </script>
 
 <template>
-  <div class="container max-w-md mx-auto p-4">
-    <div class="my-4">
-      <h1 class="text-lg">
-        Add Location
-      </h1>
-      <p class="text-sm">
-        A location is a place you have traveled or will travel to. It can be a city, country, state or point of interest. You can add specific times you visited this location after adding it.
-      </p>
-    </div>
+  <div class="page-content-top">
+    <FormHeader
+      title="Add a location"
+      subtitle="A city, country or point of interest you've visited or want to visit. You can log individual trips after adding it."
+    />
     <LocationForm
       :on-submit
       :on-submit-complete
-      submit-label="Add"
+      submit-label="Add location"
       submit-icon="tabler:circle-plus-filled"
     />
   </div>

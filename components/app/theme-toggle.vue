@@ -12,17 +12,17 @@ const isDark = computed({
 </script>
 
 <template>
-  <label class="swap swap-rotate mx-4">
+  <label class="btn btn-ghost btn-circle swap swap-rotate" aria-label="Toggle dark mode">
     <input v-model="isDark" type="checkbox">
     <Icon
       class="swap-on"
       name="tabler:sun"
-      size="24"
+      size="22"
     />
     <Icon
       class="swap-off"
-      name="tabler:moon-filled"
-      size="24"
+      name="tabler:moon"
+      size="22"
     />
   </label>
 </template>

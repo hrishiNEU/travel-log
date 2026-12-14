@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { CURRENT_LOCATION_LOG_PAGES, CURRENT_LOCATION_PAGES, EDIT_PAGES, LOCATION_PAGES } from "~/lib/constants";
+import { CURRENT_LOCATION_LOG_PAGES, CURRENT_LOCATION_PAGES, LOCATION_PAGES, SIDE_PANEL_PAGES, TIMELINE_PAGES } from "~/lib/constants";
 
 const isSidebarOpen = ref(true);
 const route = useRoute();
@@ -26,7 +26,7 @@ onMounted(() => {
 });
 
 effect(() => {
-  if (LOCATION_PAGES.has(route.name?.toString() || "")) {
+  if (LOCATION_PAGES.has(route.name?.toString() || "") || TIMELINE_PAGES.has(route.name?.toString() || "")) {
     sidebarStore.sidebarTopItems = [{
       id: "link-dashboard",
       label: "Locations",
@@ -34,15 +34,25 @@ effect(() => {
       icon: "tabler:map",
     }, {
       id: "link-location-add",
-      label: "Add Location",
+      label: "Add location",
       href: "/dashboard/add",
       icon: "tabler:circle-plus-filled",
+    }, {
+      id: "link-timeline",
+      label: "Timeline",
+      href: "/dashboard/timeline",
+      icon: "tabler:timeline",
+    }, {
+      id: "link-stats",
+      label: "Stats",
+      href: "/dashboard/stats",
+      icon: "tabler:chart-bar",
     }];
   }
   else if (CURRENT_LOCATION_PAGES.has(route.name?.toString() || "")) {
     sidebarStore.sidebarTopItems = [{
       id: "link-dashboard",
-      label: "Back to Locations",
+      label: "Back to locations",
       href: "/dashboard",
       icon: "tabler:arrow-left",
     }];
@@ -60,7 +70,7 @@ effect(() => {
         icon: "tabler:map",
       }, {
         id: "link-location-edit",
-        label: "Edit Location",
+        label: "Edit location",
         to: {
           name: "dashboard-location-slug-edit",
           params: {
@@ -70,7 +80,7 @@ effect(() => {
         icon: "tabler:map-pin-cog",
       }, {
         id: "link-location-add",
-        label: "Add Location Log",
+        label: "Add trip",
         to: {
           name: "dashboard-location-slug-add",
           params: {
@@ -95,7 +105,7 @@ effect(() => {
         icon: "tabler:arrow-left",
       }, {
         id: "link-view-location-log",
-        label: "View Log",
+        label: "View trip",
         to: {
           name: "dashboard-location-slug-id",
           params: {
@@ -106,7 +116,7 @@ effect(() => {
         icon: "tabler:map-pin",
       }, {
         id: "link-edit-location-log",
-        label: "Edit Log",
+        label: "Edit trip",
         to: {
           name: "dashboard-location-slug-id-edit",
           params: {
@@ -117,7 +127,7 @@ effect(() => {
         icon: "tabler:map-pin-cog",
       }, {
         id: "link-location-log-images",
-        label: "Manage Images",
+        label: "Photos",
         to: {
           name: "dashboard-location-slug-id-images",
           params: {
@@ -131,6 +141,19 @@ effect(() => {
   }
 });
 
+const sidebarItemsLabel = computed(() => {
+  const name = route.name?.toString() || "";
+  if (LOCATION_PAGES.has(name)) {
+    return "Your places";
+  }
+  if (CURRENT_LOCATION_PAGES.has(name)) {
+    return "Trips";
+  }
+  return "";
+});
+
+const isSidePanelPage = computed(() => SIDE_PANEL_PAGES.has(route.name?.toString() || ""));
+
 function toggleSidebar() {
   isSidebarOpen.value = !isSidebarOpen.value;
   localStorage.setItem("isSidebarOpen", isSidebarOpen.value.toString());
@@ -138,25 +161,21 @@ function toggleSidebar() {
 </script>
 
 <template>
-  <div class="flex-1 flex">
-    <div class="bg-base-100 transition-all duration-300 shrink-0" :class="{ 'w-64': isSidebarOpen, 'w-16': !isSidebarOpen }">
-      <div
-        class="flex hover:cursor-pointer hover:bg-base-200 p-2"
-        :class="{ 'justify-center': !isSidebarOpen, 'justify-end': isSidebarOpen }"
-        @click="toggleSidebar"
-      >
-        <Icon
-          v-if="isSidebarOpen"
-          name="tabler:chevron-left"
-          size="32"
-        />
-        <Icon
-          v-else
-          name="tabler:chevron-right"
-          size="32"
-        />
+  <div class="flex gap-3 p-3 h-[calc(100dvh-4rem)]">
+    <aside
+      class="panel shrink-0 flex flex-col overflow-hidden transition-all duration-300"
+      :class="isSidebarOpen ? 'w-64' : 'w-16'"
+    >
+      <div class="flex items-center p-2" :class="isSidebarOpen ? 'justify-end' : 'justify-center'">
+        <button
+          class="btn btn-ghost btn-sm btn-square"
+          :title="isSidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'"
+          @click="toggleSidebar"
+        >
+          <Icon :name="isSidebarOpen ? 'tabler:layout-sidebar-left-collapse' : 'tabler:layout-sidebar-left-expand'" size="22" />
+        </button>
       </div>
-      <div class="flex flex-col">
+      <nav class="flex flex-col gap-0.5 px-2">
         <SidebarButton
           v-for="item in sidebarStore.sidebarTopItems"
           :key="item.id"
@@ -166,14 +185,25 @@ function toggleSidebar() {
           :href="item.href"
           :to="item.to"
         />
-        <div v-if="route.path.startsWith('/dashboard/location') && currentLocationStatus === 'pending'" class="flex items-center justify-center">
-          <div class="loading" />
-        </div>
-        <div v-if="sidebarStore.loading || sidebarStore.sidebarItems.length" class="divider" />
-        <div v-if="sidebarStore.loading" class="px-4">
+      </nav>
+      <div v-if="route.path.startsWith('/dashboard/location') && currentLocationStatus === 'pending'" class="flex items-center justify-center py-2">
+        <div class="loading loading-sm" />
+      </div>
+      <div class="flex-1 overflow-y-auto overflow-x-hidden px-2 mt-3">
+        <template v-if="sidebarStore.loading || sidebarStore.sidebarItems.length">
+          <p
+            v-if="isSidebarOpen && sidebarItemsLabel"
+            class="px-3 pb-1 text-xs font-semibold uppercase tracking-wider muted"
+          >
+            {{ sidebarItemsLabel }}
+          </p>
+          <div v-else class="border-t border-base-300 mx-2 mb-2" />
+        </template>
+        <div v-if="sidebarStore.loading" class="flex flex-col gap-2 px-3">
           <div class="skeleton h-4 w-full" />
+          <div class="skeleton h-4 w-3/4" />
         </div>
-        <div v-if="!sidebarStore.loading && sidebarStore.sidebarItems.length" class="flex flex-col">
+        <div v-if="!sidebarStore.loading && sidebarStore.sidebarItems.length" class="flex flex-col gap-0.5">
           <SidebarButton
             v-for="item in sidebarStore.sidebarItems"
             :key="item.id"
@@ -181,34 +211,31 @@ function toggleSidebar() {
             :label="item.label"
             :icon="item.icon"
             :to="item.to"
-            :icon-color="isPointSelected(item.mapPoint, mapStore.selectedPoint) ? 'text-accent' : undefined"
+            :icon-color="isPointSelected(item.mapPoint, mapStore.selectedPoint) ? 'text-accent' : 'text-secondary'"
             @mouseenter="mapStore.selectedPoint = item.mapPoint ?? null"
             @mouseleave="mapStore.selectedPoint = null"
           />
         </div>
-        <div class="divider" />
+      </div>
+      <div class="border-t border-base-300 p-2">
         <SidebarButton
           :show-label="isSidebarOpen"
-          label="Sign Out"
-          icon="tabler:logout-2"
+          label="Sign out"
+          icon="tabler:logout"
           href="/sign-out"
         />
       </div>
-    </div>
-    <div class="flex-1 overflow-auto bg-base-200">
-      <div
-        class="flex size-full"
-        :class="{
-          'flex-col': !EDIT_PAGES.has(route.name?.toString() || ''),
-        }"
-      >
-        <NuxtPage
-          :class="{
-            'shrink-0': EDIT_PAGES.has(route.name?.toString() || ''),
-            'w-96': EDIT_PAGES.has(route.name?.toString() || ''),
-          }"
-        />
-        <AppMap class="flex-1" />
+    </aside>
+    <div
+      class="flex-1 min-w-0 flex gap-3"
+      :class="{ 'flex-col': !isSidePanelPage }"
+    >
+      <NuxtPage
+        class="panel overflow-y-auto"
+        :class="isSidePanelPage ? 'w-[26rem] shrink-0' : 'shrink-0 max-h-[55%]'"
+      />
+      <div class="panel flex-1 min-h-64 overflow-hidden">
+        <AppMap class="size-full" />
       </div>
     </div>
   </div>

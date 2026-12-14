@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 
 import type { InsertLocationLog } from "../schema";
 
@@ -69,4 +69,25 @@ export async function deleteLocationLog(
   ).returning();
 
   return deleted;
+}
+
+export async function findTimeline(userId: number) {
+  return db.query.locationLog.findMany({
+    where: eq(locationLog.userId, userId),
+    orderBy: [desc(locationLog.startedAt), desc(locationLog.id)],
+    with: {
+      location: {
+        columns: {
+          name: true,
+          slug: true,
+          status: true,
+        },
+      },
+      images: {
+        orderBy(fields, operators) {
+          return operators.desc(fields.createdAt);
+        },
+      },
+    },
+  });
 }

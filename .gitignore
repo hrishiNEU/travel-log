@@ -28,3 +28,7 @@ local.db*
 docker-data
 # Sentry Config File
 .env.sentry-build-plugin
+
+# Local credentials and tool settings
+minIO access key credentials.json
+.claude/

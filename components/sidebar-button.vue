@@ -11,6 +11,20 @@ const props = defineProps<{
 }>();
 
 const route = useRoute();
+const router = useRouter();
+
+const isActive = computed(() => {
+  const target = props.href || props.to;
+  if (!target) {
+    return false;
+  }
+  try {
+    return router.resolve(target).path === route.path;
+  }
+  catch {
+    return false;
+  }
+});
 </script>
 
 <template>
@@ -21,13 +35,18 @@ const route = useRoute();
   >
     <NuxtLink
       :to="props.href || props.to"
-      :class="{ 'bg-base-200': route.path === props.href, 'justify-center': !showLabel, 'justify-start': showLabel }"
-      class="flex gap-2 p-2 hover:bg-base-300 hover:cursor-pointer flex-nowrap"
+      class="flex items-center gap-3 rounded-field px-3 py-2 text-sm transition-colors flex-nowrap"
+      :class="{
+        'bg-primary/10 text-primary font-medium': isActive,
+        'hover:bg-base-200': !isActive,
+        'justify-center px-0': !showLabel,
+      }"
     >
       <Icon
         :name="props.icon"
-        size="24"
-        :class="iconColor"
+        size="20"
+        class="shrink-0"
+        :class="isActive ? undefined : iconColor"
       />
       <Transition name="grow">
         <span v-if="showLabel" class="truncate">{{ props.label }}</span>

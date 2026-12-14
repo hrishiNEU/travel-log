@@ -7,7 +7,10 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="card bg-base-300 container mt-4 min-h-72 text-center mx-auto flex flex-col justify-center items-center gap-4">
-    <span class="loading loading-spinner loading-xl" />
+  <div class="flex-1 grid place-items-center p-6">
+    <div class="flex flex-col items-center gap-3 muted">
+      <span class="loading loading-spinner loading-lg" />
+      <p>Signing you out…</p>
+    </div>
   </div>
 </template>

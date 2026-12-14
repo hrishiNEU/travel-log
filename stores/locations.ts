@@ -1,3 +1,4 @@
+import type { LocationFilter, LocationSort } from "~/lib/constants";
 import type { SelectLocationLogWithImages, SelectLocationWithLogs } from "~/lib/db/schema";
 import type { MapPoint } from "~/lib/types";
 
@@ -12,6 +13,25 @@ export const useLocationStore = defineStore("useLocationStore", () => {
     refresh: refreshLocations,
   } = useFetch("/api/locations", {
     lazy: true,
+  });
+
+  const statusFilter = ref<LocationFilter>("all");
+  const sortBy = ref<LocationSort>("newest");
+
+  const visibleLocations = computed(() => {
+    const filtered = (locations.value ?? []).filter(location =>
+      statusFilter.value === "all" || location.status === statusFilter.value,
+    );
+
+    return filtered.sort((a, b) => {
+      if (sortBy.value === "name") {
+        return a.name.localeCompare(b.name);
+      }
+      if (sortBy.value === "rating") {
+        return (b.averageRating ?? -1) - (a.averageRating ?? -1) || b.createdAt - a.createdAt;
+      }
+      return b.createdAt - a.createdAt;
+    });
   });
 
   const locationUrlWithSlug = computed(() => `/api/locations/${route.params.slug}`);
@@ -47,12 +67,12 @@ export const useLocationStore = defineStore("useLocationStore", () => {
       const mapPoints: MapPoint[] = [];
       const sidebarItems: SidebarItem[] = [];
 
-      locations.value.forEach((location) => {
+      visibleLocations.value.forEach((location) => {
         const mapPoint = createMapPointFromLocation(location);
         sidebarItems.push({
           id: `location-${location.id}`,
           label: location.name,
-          icon: "tabler:map-pin-filled",
+          icon: location.status === "wishlist" ? "tabler:map-pin-heart" : "tabler:map-pin-filled",
           to: { name: "dashboard-location-slug", params: { slug: location.slug } },
           mapPoint,
         });
@@ -98,6 +118,9 @@ export const useLocationStore = defineStore("useLocationStore", () => {
 
   return {
     locations,
+    visibleLocations,
+    statusFilter,
+    sortBy,
     locationsStatus,
     refreshLocations,
     currentLocation,

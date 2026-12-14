@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import type { InsertLocationLogImage } from "../schema";
 
 import db from "..";
-import { locationLogImage } from "../schema";
+import { location, locationLog, locationLogImage } from "../schema";
 
 export async function insertLocationLogImage(
   locationLogId: number,
@@ -31,4 +31,23 @@ export async function deleteLocationLogImage(
   ).returning();
 
   return deleted;
+}
+
+export async function findLocationImage(
+  imageId: number,
+  locationSlug: string,
+  userId: number,
+) {
+  const [found] = await db
+    .select({ id: locationLogImage.id })
+    .from(locationLogImage)
+    .innerJoin(locationLog, eq(locationLog.id, locationLogImage.locationLogId))
+    .innerJoin(location, eq(location.id, locationLog.locationId))
+    .where(and(
+      eq(locationLogImage.id, imageId),
+      eq(locationLogImage.userId, userId),
+      eq(location.slug, locationSlug),
+    ));
+
+  return found;
 }

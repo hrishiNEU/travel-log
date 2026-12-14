@@ -55,76 +55,91 @@ onBeforeRouteUpdate((to) => {
 </script>
 
 <template>
-  <div class="page-content-top">
-    <div v-if="loading">
-      <div class="loading" />
+  <div>
+    <div v-if="loading" class="flex flex-col gap-3">
+      <div class="skeleton h-4 w-40" />
+      <div class="skeleton h-7 w-64" />
     </div>
     <div v-if="errorMessage && !loading" class="alert alert-error">
-      <h2 class="text-lg">
-        {{ errorMessage }}
-      </h2>
+      <Icon name="tabler:alert-circle" size="20" />
+      <span>{{ errorMessage }}</span>
     </div>
     <div v-if="route.name === 'dashboard-location-slug-id' && locationLog && !loading">
-      <p class="text-sm italic text-gray-500">
-        <span v-if="locationLog.startedAt !== locationLog.endedAt">
-          {{ formatDate(locationLog.startedAt) }} / {{ formatDate(locationLog.endedAt) }}
-        </span>
-        <span v-else>
-          {{ formatDate(locationLog.startedAt) }}
-        </span>
-      </p>
-      <h2 class="text-xl">
-        {{ locationLog.name }}
-        <div class="dropdown dropdown-bottom">
-          <div
-            tabindex="0"
-            role="button"
-            class="btn m-1 btn-sm p-0"
-          >
-            <Icon name="tabler:dots-vertical" size="20" />
-          </div>
-          <ul tabindex="0" class="dropdown-content menu bg-base-100 rounded-box z-1 w-52 p-2 shadow-sm">
-            <li>
-              <NuxtLink @click="openDialog">
-                <Icon name="tabler:trash-x-filled" size="20" />
-                Delete
-              </NuxtLink>
-            </li>
-            <li>
-              <NuxtLink
-                :to="{
-                  name: 'dashboard-location-slug-id-edit',
-                  params: {
-                    slug: route.params.slug,
-                    id: route.params.id,
-                  },
-                }"
-              >
-                <Icon name="tabler:map-pin-cog" size="20" />
-                Edit
-              </NuxtLink>
-            </li>
-          </ul>
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-sm muted flex items-center gap-1.5">
+            <Icon name="tabler:calendar-month" size="16" />
+            <template v-if="locationLog.startedAt !== locationLog.endedAt">
+              {{ formatDate(locationLog.startedAt) }} → {{ formatDate(locationLog.endedAt) }}
+            </template>
+            <template v-else>
+              {{ formatDate(locationLog.startedAt) }}
+            </template>
+          </p>
+          <h2 class="page-title mt-1">
+            {{ locationLog.name }}
+          </h2>
+          <AppRatingDisplay
+            class="mt-1"
+            :value="locationLog.rating"
+            :size="18"
+          />
+          <p v-if="locationLog.description" class="page-subtitle mt-2 max-w-2xl">
+            {{ locationLog.description }}
+          </p>
         </div>
-      </h2>
-      <p class="text-sm">
-        {{ locationLog.description }}
-      </p>
-      <div v-if="!locationLog.images.length" class="flex flex-col gap-2 mt-4">
-        <NuxtLink :to="{ name: 'dashboard-location-slug-id-images', params: { slug: route.params.slug, id: route.params.id } }" class="btn btn-primary w-40">
-          Add Image
-          <Icon name="tabler:photo-cog" size="24" />
-        </NuxtLink>
+        <div class="flex items-center gap-2">
+          <NuxtLink
+            :to="{ name: 'dashboard-location-slug-id-images', params: { slug: route.params.slug, id: route.params.id } }"
+            class="btn btn-sm"
+            :class="locationLog.images.length ? 'btn-ghost' : 'btn-primary'"
+          >
+            <Icon name="tabler:photo-plus" size="18" />
+            {{ locationLog.images.length ? "Manage photos" : "Add photos" }}
+          </NuxtLink>
+          <div class="dropdown dropdown-end">
+            <div
+              tabindex="0"
+              role="button"
+              class="btn btn-ghost btn-sm btn-square"
+              aria-label="More actions"
+            >
+              <Icon name="tabler:dots" size="20" />
+            </div>
+            <ul tabindex="0" class="dropdown-content menu panel z-10 w-48 p-2 mt-1 shadow-lg">
+              <li>
+                <NuxtLink
+                  :to="{
+                    name: 'dashboard-location-slug-id-edit',
+                    params: {
+                      slug: route.params.slug,
+                      id: route.params.id,
+                    },
+                  }"
+                >
+                  <Icon name="tabler:pencil" size="18" />
+                  Edit trip
+                </NuxtLink>
+              </li>
+              <li>
+                <a class="text-error" @click="openDialog">
+                  <Icon name="tabler:trash" size="18" />
+                  Delete trip
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
       </div>
-      <ImageList :images="locationLog.images" />
+      <ImageList class="mt-4" :images="locationLog.images" />
     </div>
     <div v-else>
       <NuxtPage />
     </div>
     <AppDialog
-      title="Are you sure?"
-      description="Deleting this location log cannot be undone. Do you really want to do this?"
-      confirm-label="Yes, delete this location log!"
+      title="Delete this trip?"
+      description="Deleting this trip will also delete its photos. This cannot be undone."
+      confirm-label="Delete trip"
       confirm-class="btn-error"
       :is-open="isOpen"
       @on-closed="isOpen = false"

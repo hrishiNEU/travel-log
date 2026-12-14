@@ -46,44 +46,35 @@ function setLocation(result: NominatimResult) {
 
 <template>
   <div class="flex flex-col gap-2">
-    <div class="text-xs italic flex justify-end gap-1">
-      <span>Search results provided by:</span><a
-        target="_blank"
-        rel="noopener nofollow"
-        class="link"
-        href="https://nominatim.openstreetmap.org/ui/search.html"
-      >nominatim</a>
-    </div>
     <Form
       ref="form"
       v-slot="{ errors }"
-      class="flex flex-col gap-2 items-center"
+      class="flex flex-col gap-1"
       :validation-schema="toTypedSchema(SearchSchema)"
       :initial-values="{ q: '' }"
       @submit="onSubmit"
     >
-      <div class="join mt-4">
-        <div>
-          <label class="input join-item">
-            <Icon name="tabler:search" />
-            <Field
-              type="text"
-              name="q"
-              placeholder="Search for a location..."
-              :disabled="loading"
-              :class="{
-                'input-error': errors.q,
-              }"
-            />
-          </label>
-          <div v-if="errors.q" class="validator-hint text-error">
-            {{ errors.q }}
-          </div>
-        </div>
+      <div class="join w-full">
+        <label class="input join-item flex-1" :class="{ 'input-error': errors.q }">
+          <Icon
+            name="tabler:search"
+            size="18"
+            class="muted"
+          />
+          <Field
+            type="text"
+            name="q"
+            placeholder="Search for a city, landmark..."
+            :disabled="loading"
+          />
+        </label>
         <button :disabled="loading" class="btn btn-neutral join-item">
           Search
         </button>
       </div>
+      <p v-if="errors.q" class="text-xs text-error">
+        {{ errors.q }}
+      </p>
     </Form>
     <div
       v-if="!loading && errorMessage"
@@ -93,33 +84,37 @@ function setLocation(result: NominatimResult) {
       {{ errorMessage }}
     </div>
     <div
-      v-if="!loading && hasSearched && !searchResults.length"
-      role="alert"
-      class="alert alert-warning"
+      v-if="!loading && hasSearched && !searchResults.length && !errorMessage"
+      class="text-sm muted text-center py-2"
     >
       No results found.
     </div>
-    <div v-if="loading" class="flex justify-center">
-      <div class="loading loading-lg" />
+    <div v-if="loading" class="flex justify-center py-2">
+      <div class="loading" />
     </div>
-    <div class="flex flex-col overflow-auto gap-2 max-h-60 mt-2">
-      <div
-        v-for="result in searchResults"
-        :key="result.place_id"
-        class="card card-sm bg-base-100"
-      >
-        <div class="card-body">
-          <h4 class="card-title">
-            {{ result.display_name }}
-          </h4>
-          <div class="justify-end card-actions">
-            <button class="btn btn-warning btn-sm" @click="setLocation(result)">
-              Set Location
-              <Icon name="tabler:map-pin-share" size="20" />
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+    <ul v-if="searchResults.length" class="flex flex-col gap-1 overflow-auto max-h-64">
+      <li v-for="result in searchResults" :key="result.place_id">
+        <button
+          type="button"
+          class="w-full text-left flex items-start gap-2 rounded-field p-2 hover:bg-base-200 transition-colors"
+          @click="setLocation(result)"
+        >
+          <Icon
+            name="tabler:map-pin"
+            size="18"
+            class="shrink-0 mt-0.5 text-primary"
+          />
+          <span class="text-sm">{{ result.display_name }}</span>
+        </button>
+      </li>
+    </ul>
+    <p class="text-xs muted text-right">
+      Search by <a
+        target="_blank"
+        rel="noopener nofollow"
+        class="link"
+        href="https://nominatim.openstreetmap.org/ui/search.html"
+      >Nominatim</a>
+    </p>
   </div>
 </template>

@@ -27,12 +27,15 @@ function submitComplete() {
 </script>
 
 <template>
-  <LocationLogForm
-    v-if="locationLog"
-    submit-label="Update Location Log"
-    submit-icon="tabler:map-pin-up"
-    :on-submit="onSubmit"
-    :on-submit-complete="submitComplete"
-    :initial-values="locationLog"
-  />
+  <div>
+    <FormHeader title="Edit trip" :subtitle="locationLog?.name" />
+    <LocationLogForm
+      v-if="locationLog"
+      submit-label="Save changes"
+      submit-icon="tabler:map-pin-up"
+      :on-submit="onSubmit"
+      :on-submit-complete="submitComplete"
+      :initial-values="locationLog"
+    />
+  </div>
 </template>

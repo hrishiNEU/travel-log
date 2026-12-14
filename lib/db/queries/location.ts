@@ -1,10 +1,10 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import { customAlphabet } from "nanoid";
 
 import type { InsertLocation } from "../schema";
 
 import db from "..";
-import { location } from "../schema";
+import { location, locationLog, locationLogImage } from "../schema";
 
 const nanoid = customAlphabet("1234567890abcdefghijklmnopqrstuvwxyz", 5);
 
@@ -25,9 +25,46 @@ export async function findLocation(slug: string, userId: number) {
 }
 
 export async function findLocations(userId: number) {
-  return db.query.location.findMany({
-    where: eq(location.userId, userId),
-  });
+  const ratings = db
+    .select({
+      locationId: locationLog.locationId,
+      averageRating: sql<number | null>`avg(${locationLog.rating})`.as("average_rating"),
+    })
+    .from(locationLog)
+    .where(eq(locationLog.userId, userId))
+    .groupBy(locationLog.locationId)
+    .as("ratings");
+
+  const rows = await db
+    .select({
+      ...getTableColumns(location),
+      averageRating: ratings.averageRating,
+      coverImageKey: locationLogImage.key,
+    })
+    .from(location)
+    .leftJoin(ratings, eq(ratings.locationId, location.id))
+    .leftJoin(locationLogImage, eq(locationLogImage.id, location.coverImageId))
+    .where(eq(location.userId, userId))
+    .orderBy(desc(location.createdAt));
+
+  return rows.map(row => ({
+    ...row,
+    averageRating: row.averageRating === null ? null : Number(row.averageRating),
+  }));
+}
+
+export async function setLocationCoverImage(
+  slug: string,
+  imageId: number | null,
+  userId: number,
+) {
+  const [updated] = await db.update(location).set({
+    coverImageId: imageId,
+  }).where(and(
+    eq(location.slug, slug),
+    eq(location.userId, userId),
+  )).returning();
+  return updated;
 }
 
 export async function findLocationByName(existing: InsertLocation, userId: number) {

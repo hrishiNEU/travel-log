@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { CENTER_USA } from "~/lib/constants";
 import { InsertLocation } from "~/lib/db/schema";
+import { LOCATION_STATUS_LABELS, LOCATION_STATUSES } from "~/lib/location-status";
 
 const props = defineProps<{
   initialValues?: InsertLocation;
@@ -10,6 +11,11 @@ const props = defineProps<{
   submitIcon: string;
   zoom?: number;
 }>();
+
+const statusOptions = LOCATION_STATUSES.map(status => ({
+  value: status,
+  label: status === "wishlist" ? "Wishlist (want to visit)" : LOCATION_STATUS_LABELS[status],
+}));
 </script>
 
 <template>
@@ -20,6 +26,7 @@ const props = defineProps<{
     :initial-values="props.initialValues || {
       name: '',
       description: '',
+      status: 'visited',
       long: (CENTER_USA as [number, number])[0],
       lat: (CENTER_USA as [number, number])[1],
     }"
@@ -39,6 +46,14 @@ const props = defineProps<{
       label="Description"
       type="textarea"
       :error="errors.description"
+      :disabled="loading"
+    />
+    <AppFormField
+      name="status"
+      label="Status"
+      type="select"
+      :options="statusOptions"
+      :error="errors.status"
       :disabled="loading"
     />
   </LocationBaseForm>

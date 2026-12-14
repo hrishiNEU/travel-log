@@ -1,7 +1,7 @@
 import type { SelectLocation, SelectLocationLog } from "~/lib/db/schema";
 import type { MapPoint } from "~/lib/types";
 
-export function createMapPointFromLocation(location: SelectLocation): MapPoint {
+export function createMapPointFromLocation(location: SelectLocation & { averageRating?: number | null; coverImageKey?: string | null }): MapPoint {
   return {
     ...location,
     to: { name: "dashboard-location-slug", params: { slug: location.slug } },
@@ -9,10 +9,13 @@ export function createMapPointFromLocation(location: SelectLocation): MapPoint {
   };
 }
 
-export function createMapPointFromLocationLog(locationLog: SelectLocationLog): MapPoint {
+export function createMapPointFromLocationLog(locationLog: SelectLocationLog, slug?: string): MapPoint {
   return {
     ...locationLog,
-    to: { name: "dashboard-location-slug-id", params: { id: locationLog.id } },
+    to: {
+      name: "dashboard-location-slug-id",
+      params: slug ? { slug, id: locationLog.id } : { id: locationLog.id },
+    },
     toLabel: "View",
   };
 }

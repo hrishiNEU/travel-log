@@ -1,6 +1,7 @@
 import type { RouteLocationRaw } from "vue-router";
 
 import type { UserWithId } from "./auth";
+import type { LocationStatus } from "./location-status";
 
 declare module "h3" {
   // eslint-disable-next-line ts/consistent-type-definitions
@@ -20,6 +21,10 @@ export type MapPoint = {
   description: string | null;
   to?: RouteLocationRaw;
   toLabel?: string;
+  status?: LocationStatus;
+  rating?: number | null;
+  averageRating?: number | null;
+  coverImageKey?: string | null;
 } & LatLongItem;
 
 export type NominatimResult = {

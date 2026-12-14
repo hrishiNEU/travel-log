@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import type { SelectLocationLogImage } from "./location-log-image";
 
-import { DateSchema, DescriptionSchema, LatSchema, LongSchema, NameSchema } from "../../zod-schemas";
+import { DateSchema, DescriptionSchema, LatSchema, LongSchema, NameSchema, RatingSchema } from "../../zod-schemas";
 import { user } from "./auth";
 import { location } from "./location";
 import { locationLogImage } from "./location-log-image";
@@ -16,6 +16,7 @@ export const locationLog = sqliteTable("locationLog", {
   description: text(),
   startedAt: int().notNull(),
   endedAt: int().notNull(),
+  rating: int(),
   lat: real().notNull(),
   long: real().notNull(),
   locationId: int().notNull().references(() => location.id, { onDelete: "cascade" }),
@@ -39,6 +40,7 @@ export const InsertLocationLog = createInsertSchema(locationLog, {
   long: LongSchema,
   startedAt: DateSchema,
   endedAt: DateSchema,
+  rating: RatingSchema,
 }).omit({
   id: true,
   userId: true,

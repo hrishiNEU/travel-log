@@ -6,6 +6,7 @@ import type { SelectLocationLogImage } from "~/lib/db/schema";
 const route = useRoute();
 const locationStore = useLocationStore();
 const {
+  currentLocation: location,
   currentLocationLog: locationLog,
 } = storeToRefs(locationStore);
 
@@ -19,6 +20,27 @@ const imageInput = useTemplateRef("imageInput");
 const isOpen = ref(false);
 const isDeleting = ref(false);
 const deletingImage = ref<SelectLocationLogImage | null>(null);
+
+const coverUpdatingId = ref<number | null>(null);
+
+async function toggleCover(image: SelectLocationLogImage) {
+  const isCover = location.value?.coverImageId === image.id;
+  try {
+    coverUpdatingId.value = image.id;
+    errorMessage.value = "";
+    await $csrfFetch(`/api/locations/${route.params.slug}/cover`, {
+      method: "PUT",
+      body: {
+        imageId: isCover ? null : image.id,
+      },
+    });
+    await locationStore.refreshCurrentLocation();
+  }
+  catch (e) {
+    errorMessage.value = getFetchErrorMessage(e as FetchError);
+  }
+  coverUpdatingId.value = null;
+}
 
 function onDialogClose() {
   deletingImage.value = null;
@@ -41,7 +63,11 @@ async function confirmDelete() {
     await $fetch(`/api/locations/${route.params.slug}/${route.params.id}/image/${deletingImage.value.id}`, {
       method: "DELETE",
     });
-    await locationStore.refreshCurrentLocationLog();
+    await Promise.all([
+      locationStore.refreshCurrentLocationLog(),
+      // Deleting the cover photo clears the location's cover, so reload it too.
+      locationStore.refreshCurrentLocation(),
+    ]);
   }
   catch (e) {
     const error = e as FetchError;
@@ -142,66 +168,96 @@ async function uploadImage() {
 
 <template>
   <div>
-    <h2 class="mb-2">
-      Manage "{{ locationLog?.name || "Loading..." }}" Images
-    </h2>
-    <div class="flex">
-      <div class="flex gap-2 flex-col w-72">
-        <div class="bg-gray-500 h-28 w-full flex justify-center items-center p-1 relative">
-          <p v-if="!previewUrl" class="text-center text-white">
-            Select an image
-          </p>
+    <div class="mb-4">
+      <h2 class="page-title">
+        Photos
+      </h2>
+      <p class="page-subtitle">
+        {{ locationLog?.name || "Loading..." }} · pick a cover photo to show on the location card
+      </p>
+    </div>
+    <div class="flex flex-wrap items-start gap-4">
+      <div class="flex gap-3 flex-col w-72 shrink-0">
+        <label
+          class="relative h-40 w-full rounded-box border-2 border-dashed flex justify-center items-center overflow-hidden cursor-pointer transition-colors"
+          :class="previewUrl ? 'border-transparent' : 'border-base-300 hover:border-primary/60 hover:bg-primary/5'"
+        >
+          <input
+            ref="imageInput"
+            type="file"
+            accept="image/*"
+            class="sr-only"
+            :disabled="loading"
+            @change="selectImage"
+          >
+          <div v-if="!previewUrl" class="text-center muted">
+            <Icon name="tabler:photo-plus" size="32" />
+            <p class="text-sm mt-1">
+              Click to choose a photo
+            </p>
+          </div>
           <img
             v-else
             :src="previewUrl"
-            class="h-full object-cover"
+            class="size-full object-cover"
             alt="upload preview"
           >
-          <div v-if="loading || errorMessage" class="size-full absolute flex justify-center items-center bg-black opacity-50">
+          <div v-if="loading || errorMessage" class="absolute inset-0 flex justify-center items-center bg-black/60 text-white p-3 text-center">
             <div v-if="loading" class="loading loading-lg" />
-            <div v-else-if="errorMessage" class="error">
-              {{ errorMessage }}
+            <div v-else-if="errorMessage" class="text-sm">
+              <Icon name="tabler:alert-circle" size="20" />
+              <p>{{ errorMessage }}</p>
             </div>
           </div>
-        </div>
-        <input
-          ref="imageInput"
-          type="file"
-          class="file-input"
-          :disabled="loading"
-          @change="selectImage"
-        >
+        </label>
         <button
           class="btn btn-primary"
           :disabled="!image || loading"
           @click="uploadImage"
         >
-          Upload
-          <Icon name="tabler:photo-share" size="24" />
+          <Icon name="tabler:upload" size="20" />
+          Upload photo
         </button>
       </div>
-      <ImageList class="ml-2" :images="locationLog?.images || []">
+      <ImageList class="flex-1 min-w-0" :images="locationLog?.images || []">
         <template #card-bottom="{ image: item }">
-          <button
-            :disabled="deletingImage === item && isDeleting"
-            class="btn btn-error btn-xs"
-            @click="deleteImage(item)"
-          >
-            Delete
-            <div v-if="deletingImage === item && isDeleting" class="loading loading-xs" />
-            <Icon
-              v-else
-              name="tabler:trash-x-filled"
-              size="18"
-            />
-          </button>
+          <div class="flex gap-1">
+            <button
+              :disabled="coverUpdatingId === item.id"
+              class="btn btn-xs flex-1"
+              :class="location?.coverImageId === item.id ? 'btn-success' : 'btn-ghost border-base-300'"
+              :title="location?.coverImageId === item.id ? 'Click to remove as cover photo' : 'Use as the cover photo for this location'"
+              @click="toggleCover(item)"
+            >
+              <div v-if="coverUpdatingId === item.id" class="loading loading-xs" />
+              <Icon
+                v-else
+                name="tabler:photo-star"
+                size="16"
+              />
+              {{ location?.coverImageId === item.id ? "Cover photo" : "Set as cover" }}
+            </button>
+            <button
+              :disabled="deletingImage === item && isDeleting"
+              class="btn btn-ghost btn-xs text-error"
+              aria-label="Delete photo"
+              @click="deleteImage(item)"
+            >
+              <div v-if="deletingImage === item && isDeleting" class="loading loading-xs" />
+              <Icon
+                v-else
+                name="tabler:trash"
+                size="16"
+              />
+            </button>
+          </div>
         </template>
       </ImageList>
     </div>
     <AppDialog
-      title="Are you sure?"
-      description="Deleting this image cannot be undone. Do you really want to do this?"
-      confirm-label="Yes, delete this image!"
+      title="Delete this photo?"
+      description="Deleting this photo cannot be undone."
+      confirm-label="Delete photo"
       confirm-class="btn-error"
       :is-open="isOpen"
       @on-closed="onDialogClose"
