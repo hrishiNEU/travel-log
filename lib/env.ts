@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import loadRuntimeEnv from "./load-runtime-env";
 import tryParseEnv from "./try-parse-env";
 
 const EnvSchema = z.object({
@@ -20,6 +21,7 @@ const EnvSchema = z.object({
 
 export type EnvSchema = z.infer<typeof EnvSchema>;
 
+loadRuntimeEnv();
 tryParseEnv(EnvSchema);
 
 // eslint-disable-next-line node/no-process-env

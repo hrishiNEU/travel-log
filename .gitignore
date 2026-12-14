@@ -32,3 +32,6 @@ docker-data
 # Local credentials and tool settings
 minIO access key credentials.json
 .claude/
+
+# AWS Amplify build output
+.amplify-hosting

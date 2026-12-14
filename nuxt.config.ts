@@ -65,4 +65,13 @@ export default defineNuxtConfig({
   sourcemap: {
     client: "hidden",
   },
+
+  nitro: {
+    esbuild: {
+      options: {
+        // Allow top-level await in server code (lib/db/index.ts). All target runtimes are Node 20+.
+        target: "es2022",
+      },
+    },
+  },
 });
